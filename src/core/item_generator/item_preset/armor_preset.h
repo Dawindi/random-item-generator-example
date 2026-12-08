@@ -17,6 +17,7 @@ namespace item
 /// Mostly plain old data: a trivially copyable aggregate holding non-owning
 /// views into static string data and scalars. Presets hold no randomness
 /// themselves and are copied when an item is created from them.
+// NOLINTBEGIN (clang-tidy misc-non-private-member-variables-in-classes)
 struct ArmorPreset
 {
   /// Base name of the generated item, before rarity modifiers are applied.
@@ -35,8 +36,12 @@ struct ArmorPreset
   /// Inclusive upper bound of the physical resistance range.
   int maxResistance = 1;
 
+  /// Weight of the generated armor piece.
+  float weight = 1.0F;
+
   /// Per-rarity modifications applied during generation.
   RarityModifiers rarityModifiers;
+  // NOLINTEND (clang-tidy misc-non-private-member-variables-in-classes)
 
   /// Returns the modifiers for the given rarity.
   [[nodiscard]] constexpr const RarityModifier& modifierFor(Rarity rarity) const
@@ -58,7 +63,9 @@ struct ArmorPreset
   {
     const RarityModifier& modifier = modifierFor(rarity);
     if (!modifier.description.empty())
+    {
       return modifier.description;
+    }
     return description;
   }
 
@@ -71,7 +78,7 @@ struct ArmorPreset
 };
 
 /// Identifiers for the presets known to the database.
-enum class ArmorPresetId : int
+enum class ArmorPresetId : std::uint8_t
 {
   Gloves,
   Boots,
@@ -93,6 +100,7 @@ inline constexpr ArmorPreset kGlovesPreset = ArmorPreset{
   .type = Type::ArmGear,
   .minResistance = 1,
   .maxResistance = 3,
+  .weight = 3.0F,
   .rarityModifiers =
     RarityModifiers{
       .common =
@@ -147,6 +155,7 @@ inline constexpr ArmorPreset kBootsPreset = ArmorPreset{
   .type = Type::LegGear,
   .minResistance = 1,
   .maxResistance = 4,
+  .weight = 4.0F,
   .rarityModifiers =
     RarityModifiers{
       .common =
@@ -201,6 +210,7 @@ inline constexpr ArmorPreset kHelmetPreset = ArmorPreset{
   .type = Type::HeadGear,
   .minResistance = 2,
   .maxResistance = 5,
+  .weight = 2.0F,
   .rarityModifiers =
     RarityModifiers{
       .common =
@@ -255,6 +265,7 @@ inline constexpr ArmorPreset kChestplatePreset = ArmorPreset{
   .type = Type::ChestGear,
   .minResistance = 4,
   .maxResistance = 8,
+  .weight = 10.0F,
   .rarityModifiers =
     RarityModifiers{
       .common =
@@ -317,11 +328,13 @@ inline constexpr std::array<ArmorPreset, 4> kArmorPresets = {
 /// their own and are trivially cheap to copy (non-owning string views and
 /// scalars only), so handing out copies cannot affect the database.
 [[nodiscard]] constexpr std::optional<ArmorPreset>
-getArmorPreset(const ArmorPresetId id)
+getArmorPreset(const ArmorPresetId identifier)
 {
-  const auto index = static_cast<std::size_t>(id);
+  const auto index = static_cast<std::size_t>(identifier);
   if (index >= kArmorPresets.size())
+  {
     return std::nullopt;
+  }
   return kArmorPresets[index];
 }
 

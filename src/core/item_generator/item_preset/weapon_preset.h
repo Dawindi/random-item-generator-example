@@ -13,45 +13,50 @@
 namespace item
 {
 
-/// Blueprint describing how a weapon item of a given kind is generated.
-///
-/// Mostly plain old data: a trivially copyable aggregate holding non-owning
-/// views into static string data and scalars. Presets hold no randomness
-/// themselves and are copied when an item is created from them.
+// Blueprint describing how a weapon item of a given kind is generated.
+//
+// Mostly plain old data: a trivially copyable aggregate holding non-owning
+// views into static string data and scalars. Presets hold no randomness
+// themselves and are copied when an item is created from them
+// NOLINTBEGIN (clang-tidy misc-non-private-member-variables-in-classes)
 struct WeaponPreset
 {
-  /// Base name of the generated item, before rarity modifiers are applied.
+  // Base name of the generated item, before rarity modifiers are applied.
   std::string_view name;
 
-  /// Base description of the generated item, before rarity modifiers are
-  /// applied.
+  // Base description of the generated item, before rarity modifiers are
+  // applied.
   std::string_view description;
 
-  /// Item slot of the generated weapon.
+  // Item slot of the generated weapon.
   Type type = Type::OneHandedPrimary;
 
-  /// Damage type of the preset's damage range.
+  // Damage type of the preset's damage range.
   DamageType damageType = DamageType::Physical;
 
-  /// Inclusive lower bound of the damage range.
+  // Inclusive lower bound of the damage range.
   int minDamage = 1;
 
-  /// Inclusive upper bound of the damage range.
+  // Inclusive upper bound of the damage range.
   int maxDamage = 1;
 
-  /// Attack range of the generated weapon, in meters.
-  float rangeInMeters = 0.1f;
+  // Attack range of the generated weapon, in meters.
+  float rangeInMeters = 0.1F;
 
-  /// Per-rarity modifications applied during generation.
+  // Weight of the generated weapon.
+  float weight = 1.0F;
+
+  // Per-rarity modifications applied during generation.
   RarityModifiers rarityModifiers;
+  // NOLINTEND (clang-tidy misc-non-private-member-variables-in-classes)
 
-  /// Returns the modifiers for the given rarity.
+  // Returns the modifiers for the given rarity.
   [[nodiscard]] constexpr const RarityModifier& modifierFor(Rarity rarity) const
   {
     return rarityModifiers.modifierFor(rarity);
   }
 
-  /// Returns the item name with the given rarity's modifiers applied.
+  // Returns the item name with the given rarity's modifiers applied.
   [[nodiscard]] constexpr std::string nameFor(Rarity rarity) const
   {
     const RarityModifier& modifier = modifierFor(rarity);
@@ -59,26 +64,28 @@ struct WeaponPreset
            std::string(modifier.nameSuffix);
   }
 
-  /// Returns the item description with the given rarity's modifiers
-  /// applied. The view refers to static storage owned by the database.
+  // Returns the item description with the given rarity's modifiers
+  // applied. The view refers to static storage owned by the database.
   [[nodiscard]] constexpr std::string_view descriptionFor(Rarity rarity) const
   {
     const RarityModifier& modifier = modifierFor(rarity);
     if (!modifier.description.empty())
+    {
       return modifier.description;
+    }
     return description;
   }
 
-  /// Returns the probability in [0, 1] that a damage roll yields the
-  /// maximum of the damage range for the given rarity.
+  // Returns the probability in [0, 1] that a damage roll yields the
+  // maximum of the damage range for the given rarity.
   [[nodiscard]] constexpr double maxValueChanceFor(Rarity rarity) const
   {
     return modifierFor(rarity).maxValueChance;
   }
 };
 
-/// Identifiers for the presets known to the database.
-enum class WeaponPresetId : int
+// Identifiers for the presets known to the database.
+enum class WeaponPresetId : std::uint8_t
 {
   Dagger,
   Spear,
@@ -93,7 +100,7 @@ enum class WeaponPresetId : int
 //  cannot be modified at runtime, so no further encapsulation is needed.
 // ---------------------------------------------------------------------------
 
-/// Blueprint for a dagger: a simple dagger dealing 1 to 10 physical damage.
+// Blueprint for a dagger: a simple dagger dealing 1 to 10 physical damage.
 inline constexpr WeaponPreset kDaggerPreset = WeaponPreset{
   .name = "Dagger",
   .description = "A simple dagger",
@@ -101,7 +108,8 @@ inline constexpr WeaponPreset kDaggerPreset = WeaponPreset{
   .damageType = DamageType::Physical,
   .minDamage = 1,
   .maxDamage = 10,
-  .rangeInMeters = 1.0f,
+  .rangeInMeters = 1.0F,
+  .weight = 1.0F,
   .rarityModifiers =
     RarityModifiers{
       .common =
@@ -149,7 +157,7 @@ inline constexpr WeaponPreset kDaggerPreset = WeaponPreset{
     },
 };
 
-/// Blueprint for a spear: excellent range, slightly below average damage.
+// Blueprint for a spear: excellent range, slightly below average damage.
 inline constexpr WeaponPreset kSpearPreset = WeaponPreset{
   .name = "Spear",
   .description = "A simple spear",
@@ -157,7 +165,8 @@ inline constexpr WeaponPreset kSpearPreset = WeaponPreset{
   .damageType = DamageType::Physical,
   .minDamage = 2,
   .maxDamage = 8,
-  .rangeInMeters = 2.5f,
+  .rangeInMeters = 2.5F,
+  .weight = 3.0F,
   .rarityModifiers =
     RarityModifiers{
       .common =
@@ -205,7 +214,7 @@ inline constexpr WeaponPreset kSpearPreset = WeaponPreset{
     },
 };
 
-/// Blueprint for a one-handed sword: balanced range and damage.
+// Blueprint for a one-handed sword: balanced range and damage.
 inline constexpr WeaponPreset kOneHandedSwordPreset = WeaponPreset{
   .name = "One-Handed Sword",
   .description = "A balanced one-handed sword",
@@ -213,7 +222,8 @@ inline constexpr WeaponPreset kOneHandedSwordPreset = WeaponPreset{
   .damageType = DamageType::Physical,
   .minDamage = 2,
   .maxDamage = 10,
-  .rangeInMeters = 1.2f,
+  .rangeInMeters = 1.2F,
+  .weight = 2.0F,
   .rarityModifiers =
     RarityModifiers{
       .common =
@@ -261,7 +271,7 @@ inline constexpr WeaponPreset kOneHandedSwordPreset = WeaponPreset{
     },
 };
 
-/// Blueprint for a two-handed sword: high damage, medium range.
+// Blueprint for a two-handed sword: high damage, medium range.
 inline constexpr WeaponPreset kTwoHandedSwordPreset = WeaponPreset{
   .name = "Two-Handed Sword",
   .description = "A heavy two-handed sword",
@@ -269,7 +279,8 @@ inline constexpr WeaponPreset kTwoHandedSwordPreset = WeaponPreset{
   .damageType = DamageType::Physical,
   .minDamage = 5,
   .maxDamage = 15,
-  .rangeInMeters = 1.6f,
+  .rangeInMeters = 1.6F,
+  .weight = 8.0F,
   .rarityModifiers =
     RarityModifiers{
       .common =
@@ -317,9 +328,9 @@ inline constexpr WeaponPreset kTwoHandedSwordPreset = WeaponPreset{
     },
 };
 
-/// All weapon presets known to the database, in WeaponPresetId order. Keep
-/// this registry in sync with the WeaponPresetId enum so it can be indexed
-/// by it.
+// All weapon presets known to the database, in WeaponPresetId order. Keep
+// this registry in sync with the WeaponPresetId enum so it can be indexed
+// by it.
 inline constexpr std::array<WeaponPreset, 4> kWeaponPresets = {
   kDaggerPreset,
   kSpearPreset,
@@ -327,16 +338,18 @@ inline constexpr std::array<WeaponPreset, 4> kWeaponPresets = {
   kTwoHandedSwordPreset,
 };
 
-/// Returns a copy of the preset registered under the given id, or
-/// std::nullopt if the id is not registered. Presets have no identity of
-/// their own and are trivially cheap to copy (non-owning string views and
-/// scalars only), so handing out copies cannot affect the database.
-[[nodiscard]] constexpr std::optional<WeaponPreset>
-getWeaponPreset(const WeaponPresetId id)
+// Returns a copy of the preset registered under the given id, or
+// std::nullopt if the id is not registered. Presets have no identity of
+// their own and are trivially cheap to copy (non-owning string views and
+// scalars only), so handing out copies cannot affect the database.
+[[nodiscard]] constexpr auto getWeaponPreset(const WeaponPresetId identifier)
+  -> std::optional<WeaponPreset>
 {
-  const auto index = static_cast<std::size_t>(id);
+  const auto index = static_cast<std::size_t>(identifier);
   if (index >= kWeaponPresets.size())
+  {
     return std::nullopt;
+  }
   return kWeaponPresets[index];
 }
 

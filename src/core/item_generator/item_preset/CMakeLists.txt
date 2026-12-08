@@ -1,5 +1,6 @@
 add_library(item_preset INTERFACE
     armor_preset.h
+    base_preset.h
     item_preset.h
     weapon_preset.h
 )
