@@ -2,15 +2,16 @@
 
 #include <filesystem>
 #include <optional>
-#include <string>
 
 #include "armor_item.h"
+#include "item_builder_base.h"
 #include "item_data_types/item_damage_type.h"
-#include "item_data_types/item_rarity.h"
-#include "item_data_types/item_status.h"
-#include "item_data_types/item_type.h"
 
 /// Fluent builder for constructing ArmorItem objects.
+///
+/// The common fluent setters (withName, withDescription, withWeight,
+/// withRarity, withType, withStatus, withOwner) and build() are inherited
+/// from ItemBuilderBase<ArmorItem, ArmorItemBuilder>.
 ///
 /// Usage:
 ///   auto helmet = ArmorItemBuilder()
@@ -20,7 +21,7 @@
 ///     .withResistance(item::DamageType::Physical, 15.0f)
 ///     .withResistance(item::DamageType::Fire, 5.0f)
 ///     .build();
-class ArmorItemBuilder
+class ArmorItemBuilder : public ItemBuilderBase<ArmorItem, ArmorItemBuilder>
 {
   public:
   ArmorItemBuilder();
@@ -34,38 +35,9 @@ class ArmorItemBuilder
   ArmorItemBuilder(ArmorItemBuilder&&) noexcept = default;
   ArmorItemBuilder& operator=(ArmorItemBuilder&&) noexcept = default;
 
-  /// Sets the item's name.
-  ArmorItemBuilder& withName(const std::string& name);
-
-  /// Sets the item's description.
-  ArmorItemBuilder& withDescription(const std::string& description);
-
-  /// Sets the item's weight.
-  ArmorItemBuilder& withWeight(float weight);
-
-  /// Sets the item's rarity.
-  ArmorItemBuilder& withRarity(item::Rarity rarity);
-
-  /// Sets the item's type.
-  ArmorItemBuilder& withType(item::Type type);
-
-  /// Sets the item's status.
-  ArmorItemBuilder& withStatus(item::Status status);
-
-  /// Sets the item's owner from an optional UUID.
-  ArmorItemBuilder& withOwner(std::optional<UUID> owner);
-
-  /// Sets the item's owner from a UUID rvalue. The UUID is moved into the
-  /// item.
-  ArmorItemBuilder& withOwner(UUID&& owner);
-
   /// Adds or updates a damage-resistance entry for the given damage type.
   /// Multiple calls with different types accumulate resistance entries.
   ArmorItemBuilder& withResistance(item::DamageType type, float amount);
-
-  /// Builds and returns the constructed ArmorItem. After calling build(),
-  /// the builder is left in a moved-from state and should not be reused.
-  ArmorItem build();
 
   /// Creates an ArmorItem from a signed envelope (as produced by toJson()).
   /// Returns std::nullopt if the envelope is missing, its hash does not match
@@ -78,7 +50,4 @@ class ArmorItemBuilder
   /// Creates an ArmorItem from a JSON file at the given path. Returns
   /// std::nullopt if the file cannot be read or the JSON is invalid.
   static std::optional<ArmorItem> fromJson(const std::filesystem::path& path);
-
-  private:
-  ArmorItem item_;
 };

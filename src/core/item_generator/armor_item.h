@@ -10,6 +10,8 @@ class ArmorItemBuilder;
 class ArmorItem : public BaseItem
 {
   friend class ArmorItemBuilder;
+  template <typename TItem, typename Derived>
+  friend class ItemBuilderBase;
 
   public:
   ~ArmorItem() override = default;

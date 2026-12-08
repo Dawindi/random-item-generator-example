@@ -11,6 +11,8 @@
 class BaseItem : public InterfaceItem
 {
   friend class ItemBuilder;
+  template <typename TItem, typename Derived>
+  friend class ItemBuilderBase;
 
   public:
   ~BaseItem() override = default;
