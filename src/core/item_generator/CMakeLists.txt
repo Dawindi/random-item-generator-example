@@ -2,8 +2,12 @@ add_library(item_generator STATIC
     base_item.cc
     base_item.h
     interface_item.h
+    item.h
     item_builder.cc
     item_builder.h
+    item_builder_base.h
+    item_factory.cc
+    item_factory.h
     item_serialization.cc
     item_serialization.h
     weapon_item.cc

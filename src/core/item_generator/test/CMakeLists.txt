@@ -74,8 +74,24 @@ target_link_libraries(armor_item_test
         GTest::gtest_main
 )
 
+# -----------------------------------------------------------------------------
+#  ItemFactory Unit Tests
+# -----------------------------------------------------------------------------
+add_executable(item_factory_test
+    item_factory_test.cc
+)
+
+target_link_libraries(item_factory_test
+    PRIVATE
+        item_generator::item_generator
+        item_data_types::item_data_types
+        GTest::gtest
+        GTest::gtest_main
+)
+
 include(GoogleTest)
 gtest_discover_tests(base_item_test)
 gtest_discover_tests(item_builder_test)
 gtest_discover_tests(weapon_item_test)
 gtest_discover_tests(armor_item_test)
+gtest_discover_tests(item_factory_test)
