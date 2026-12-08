@@ -1,7 +1,9 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cctype>
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -18,6 +20,37 @@ enum class Rarity : int
   Legendary,
   Artifact,
 };
+
+/// Every rarity, in Rarity order, for iteration (e.g. filtering a create
+/// request).
+inline constexpr std::array<Rarity, 6> kAllRarities = {
+  Rarity::Common, Rarity::Uncommon,  Rarity::Rare,
+  Rarity::Epic,   Rarity::Legendary, Rarity::Artifact,
+};
+
+/// Base selection weight for a rarity during random item generation. Higher
+/// means more likely. A create request renormalizes these weights over the
+/// rarities it allows, so excluding a rarity redistributes its probability
+/// to the remaining ones.
+[[nodiscard]] constexpr double rarityWeight(Rarity rarity)
+{
+  switch (rarity)
+  {
+    case Rarity::Common:
+      return 60.0;
+    case Rarity::Uncommon:
+      return 25.0;
+    case Rarity::Rare:
+      return 10.0;
+    case Rarity::Epic:
+      return 3.0;
+    case Rarity::Legendary:
+      return 1.5;
+    case Rarity::Artifact:
+      return 0.5;
+  }
+  return 0.0;
+}
 
 [[nodiscard]] static constexpr const char* rarityToString(Rarity rarity)
 {
