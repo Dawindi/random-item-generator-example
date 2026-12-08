@@ -142,8 +142,7 @@ auto UUID::fromString(std::string_view text) -> std::optional<UUID>
       {
         return std::nullopt;
       }
-      uuid.uuid_[byteIndex] =
-        static_cast<std::uint8_t>((high << 4) | low);
+      uuid.uuid_[byteIndex] = static_cast<std::uint8_t>((high << 4) | low);
       ++byteIndex;
       position += 2;
     }
