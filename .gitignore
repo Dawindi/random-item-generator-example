@@ -71,4 +71,4 @@ Testing/
 # zed ide directory
 .zed
 
-CMakePresets.json
+CMakeUserPresets.json

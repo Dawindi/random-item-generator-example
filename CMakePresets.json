@@ -1,0 +1,345 @@
+{
+  "version": 10,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 20,
+    "patch": 0
+  },
+  "$comment": [
+    "Preset hierarchy:",
+    "  base-{os}        -> hidden: generator, binaryDir, per-OS condition",
+    "  conan-{os}       -> hidden: inherits base-{os} (hook for Conan toolchain)",
+    "  {os}-{config}    -> public: inherits conan-{os}, sets build type + options",
+    "",
+    "Build presets reference configure presets and add --parallel.",
+    "Test presets reference configure presets and run ctest."
+  ],
+  "configurePresets": [
+    {
+      "name": "base-linux",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "base-windows",
+      "hidden": true,
+      "generator": "Ninja Multi-Config",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "$comment": [
+        "The Ninja generator cannot locate MSVC on its own: run cmake from the",
+        "x64 Native Tools Command Prompt for VS so cl.exe,",
+        "rc.exe and the Windows SDK are on PATH. No paths are hardcoded, so",
+        "this works on any machine with Visual Studio (or Build Tools) installed."
+      ],
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_C_COMPILER": "cl.exe",
+        "CMAKE_CXX_COMPILER": "cl.exe"
+      }
+    },
+    {
+      "name": "base-macos",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+
+    {
+      "name": "conan-linux",
+      "hidden": true,
+      "inherits": "base-linux"
+    },
+    {
+      "name": "conan-windows",
+      "hidden": true,
+      "inherits": "base-windows"
+    },
+    {
+      "name": "conan-macos",
+      "hidden": true,
+      "inherits": "base-macos"
+    },
+
+    {
+      "name": "linux-debug",
+      "displayName": "Linux Debug",
+      "description": "Debug build for Linux",
+      "inherits": "conan-linux",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "linux-release",
+      "displayName": "Linux Release",
+      "description": "Release build for Linux",
+      "inherits": "conan-linux",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "linux-debugasan",
+      "displayName": "Linux Debug with ASan",
+      "description": "Debug build with ASan for Linux",
+      "inherits": "conan-linux",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "ENABLE_SANITIZERS": { "type": "BOOL", "value": "ON" }
+      }
+    },
+    {
+      "name": "linux-tidy",
+      "displayName": "Linux Debug with clang-tidy",
+      "description": "Debug build where clang-tidy runs on every target and any finding fails the build",
+      "inherits": "linux-debug",
+      "cacheVariables": {
+        "ENABLE_CLANG_TIDY": { "type": "BOOL", "value": "ON" }
+      }
+    },
+
+    {
+      "name": "windows-debug",
+      "displayName": "Windows Debug",
+      "description": "Debug build for Windows",
+      "inherits": "conan-windows",
+      "cacheVariables": {
+        "CMAKE_CONFIGURATION_TYPES": "Debug",
+        "BUILD_TESTS": { "type": "BOOL", "value": "ON" }
+      }
+    },
+    {
+      "name": "windows-release",
+      "displayName": "Windows Release",
+      "description": "Release build for Windows",
+      "inherits": "conan-windows",
+      "cacheVariables": {
+        "CMAKE_CONFIGURATION_TYPES": "Release"
+      }
+    },
+    {
+      "name": "windows-debugasan",
+      "displayName": "Windows Debug with ASan",
+      "description": "Debug build with ASan for Windows",
+      "inherits": "conan-windows",
+      "cacheVariables": {
+        "CMAKE_CONFIGURATION_TYPES": "Debug",
+        "ENABLE_SANITIZERS": { "type": "BOOL", "value": "ON" }
+      }
+    },
+    {
+      "name": "windows-tidy",
+      "displayName": "Windows Debug with clang-tidy",
+      "description": "Debug build where clang-tidy runs on every target and any finding fails the build",
+      "inherits": "windows-debug",
+      "cacheVariables": {
+        "ENABLE_CLANG_TIDY": { "type": "BOOL", "value": "ON" }
+      }
+    },
+
+    {
+      "name": "macos-debug",
+      "displayName": "macOS Debug",
+      "description": "Debug build for macOS",
+      "inherits": "conan-macos",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "macos-release",
+      "displayName": "macOS Release",
+      "description": "Release build for macOS",
+      "inherits": "conan-macos",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "macos-debugasan",
+      "displayName": "macOS Debug with ASan",
+      "description": "Debug build with ASan for macOS",
+      "inherits": "conan-macos",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "ENABLE_SANITIZERS": { "type": "BOOL", "value": "ON" }
+      }
+    },
+    {
+      "name": "macos-tidy",
+      "displayName": "macOS Debug with clang-tidy",
+      "description": "Debug build where clang-tidy runs on every target and any finding fails the build",
+      "inherits": "macos-debug",
+      "cacheVariables": {
+        "ENABLE_CLANG_TIDY": { "type": "BOOL", "value": "ON" }
+      }
+    }
+  ],
+
+  "buildPresets": [
+    {
+      "name": "build-linux-debug",
+      "configurePreset": "linux-debug",
+      "jobs": 0
+    },
+    {
+      "name": "build-linux-release",
+      "configurePreset": "linux-release",
+      "jobs": 0
+    },
+    {
+      "name": "build-linux-debugasan",
+      "configurePreset": "linux-debugasan",
+      "jobs": 0
+    },
+    {
+      "name": "build-linux-tidy",
+      "configurePreset": "linux-tidy",
+      "jobs": 0
+    },
+
+    {
+      "name": "build-windows-debug",
+      "configurePreset": "windows-debug",
+      "configuration": "Debug",
+      "jobs": 0
+    },
+    {
+      "name": "build-windows-debug-clean",
+      "displayName": "Windows Debug (clean first)",
+      "description": "Clean rebuild for Windows Debug",
+      "inherits": "build-windows-debug",
+      "cleanFirst": true
+    },
+    {
+      "name": "build-windows-release",
+      "configurePreset": "windows-release",
+      "configuration": "Release",
+      "jobs": 0
+    },
+    {
+      "name": "build-windows-release-clean",
+      "displayName": "Windows Release (clean first)",
+      "description": "Clean rebuild for Windows Release",
+      "inherits": "build-windows-release",
+      "cleanFirst": true
+    },
+    {
+      "name": "build-windows-debugasan",
+      "configurePreset": "windows-debugasan",
+      "configuration": "Debug",
+      "jobs": 0
+    },
+    {
+      "name": "build-windows-tidy",
+      "configurePreset": "windows-tidy",
+      "configuration": "Debug",
+      "jobs": 0
+    },
+
+    {
+      "name": "build-macos-debug",
+      "configurePreset": "macos-debug",
+      "jobs": 0
+    },
+    {
+      "name": "build-macos-release",
+      "configurePreset": "macos-release",
+      "jobs": 0
+    },
+    {
+      "name": "build-macos-debugasan",
+      "configurePreset": "macos-debugasan",
+      "jobs": 0
+    },
+    {
+      "name": "build-macos-tidy",
+      "configurePreset": "macos-tidy",
+      "jobs": 0
+    }
+  ],
+
+  "testPresets": [
+    {
+      "name": "test-linux-debug",
+      "configurePreset": "linux-debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": true }
+    },
+    {
+      "name": "test-linux-release",
+      "configurePreset": "linux-release",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": true }
+    },
+    {
+      "name": "test-linux-debugasan",
+      "configurePreset": "linux-debugasan",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": true }
+    },
+
+    {
+      "name": "test-windows-debug",
+      "configurePreset": "windows-debug",
+      "configuration": "Debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": true }
+    },
+    {
+      "name": "test-windows-release",
+      "configurePreset": "windows-release",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": true }
+    },
+    {
+      "name": "test-windows-debugasan",
+      "configurePreset": "windows-debugasan",
+      "configuration": "Debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": true }
+    },
+
+    {
+      "name": "test-macos-debug",
+      "configurePreset": "macos-debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": true }
+    },
+    {
+      "name": "test-macos-release",
+      "configurePreset": "macos-release",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": true }
+    },
+    {
+      "name": "test-macos-debugasan",
+      "configurePreset": "macos-debugasan",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": true }
+    }
+  ]
+}
