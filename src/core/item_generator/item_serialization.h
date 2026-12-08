@@ -1,10 +1,14 @@
 #pragma once
 
+#include <filesystem>
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <string>
 #include <string_view>
 
+#include "item_data_types/item_rarity.h"
+#include "item_data_types/item_status.h"
+#include "item_data_types/item_type.h"
 #include "uuid.h"
 
 namespace item
@@ -30,5 +34,30 @@ verifyItem(const nlohmann::json& envelope);
 
 /// Validates the fields shared by every item payload.
 [[nodiscard]] bool hasValidCommonFields(const nlohmann::json& payload);
+
+/// The fields every item payload carries. Owns the deserialized values so a
+/// concrete builder can move them onto its item. Non-copyable (holds a UUID).
+struct ParsedCommonItem
+{
+  UUID uuid;
+  std::string name;
+  std::string description;
+  float weight;
+  item::Rarity rarity;
+  item::Type type;
+  item::Status status;
+  std::optional<UUID> owner;
+};
+
+/// Parses the fields shared by every item from a verified payload. Returns
+/// std::nullopt when any common field is missing, is of the wrong type, or
+/// has an unknown enum value.
+[[nodiscard]] std::optional<ParsedCommonItem>
+parseCommonFields(const nlohmann::json& payload);
+
+/// Reads and parses a JSON file at the given path. Returns std::nullopt when
+/// the file cannot be opened or its contents are not valid JSON.
+[[nodiscard]] std::optional<nlohmann::json>
+readJsonFile(const std::filesystem::path& path);
 
 } // namespace item
