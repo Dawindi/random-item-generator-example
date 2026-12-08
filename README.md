@@ -8,12 +8,15 @@ A terminal-based utility application built with C++20, [FTXUI](https://github.co
 
 Before building this project, make sure you have the following installed on your system:
 
-- **C++20 Compliant Compiler** (MSVC 2026, GCC 11+, or Clang 13+)
+- **C++20 Compliant Compiler** (any recent MSVC, GCC 11+, or Clang 13+)
 - **CMake** (v3.20 or higher)
 - **Conan** (v2.x package manager)
-- **Ninja** (Highly recommended, enables auto-complete/LSP diagnostics in your editor via compilation databases)
+- **Ninja** (required — the presets use it; also enables LSP diagnostics via compilation databases)
 
-> **Note:** On Windows, MSVC 2026 (Visual Studio 18 or Build Tools 2026) is required. MSVC 2022 is **not** supported.
+> **Note:** On Windows, run the configure/build commands from the
+> **x64 Native Tools Command Prompt for VS** (the plain "Developer Command
+> Prompt" targets x86 and will fail to link) so Ninja can find `cl.exe` and
+> the Windows SDK.
 
 ---
 
@@ -21,21 +24,19 @@ Before building this project, make sure you have the following installed on your
 
 This project is configured to **automatically run Conan to install all dependencies** during the CMake configuration step. This means you do not need to run Conan manually!
 
-We highly recommend using **CMake Presets** as they handle both dependency retrieval and Windows compiler/SDK environment setup dynamically.
+We highly recommend using **CMake Presets** as they handle dependency retrieval and per-platform configuration for you.
 
 ---
 
-### Recommended: CMake Presets (Dynamic & Robust)
+### Recommended: CMake Presets
 
-This is the most reliable way to configure and build the project. On Windows, the presets automatically load the MSVC 2026 compiler, the resource compiler (`rc.exe`), and the Windows SDK paths **without requiring you to open a Developer Command Prompt**.
+This is the most reliable way to configure and build the project. The presets
+are portable: they contain no machine-specific paths and work on any platform.
+On Windows they rely on the x64 Native Tools Command Prompt to expose `cl.exe`,
+`rc.exe` and the Windows SDK (see the note above); on Linux/macOS no special
+shell is required.
 
-> **Important for other developers:** The Windows preset (`base-windows` in `CMakePresets.json`) contains **hardcoded MSVC and Windows SDK paths** that match the original author's machine. If you are on a different machine, you have three options:
->
-> 1. **Create a `CMakeUserPresets.json`** (recommended) — override the environment paths without modifying the tracked `CMakePresets.json`. See [Customizing for your machine](#customizing-for-your-machine) below.
-> 2. **Use the Alternative approaches** — run CMake from a Visual Studio Developer Command Prompt (no hardcoded paths needed).
-> 3. **Edit `CMakePresets.json` directly** — update the paths in the `base-windows` preset to match your MSVC and Windows SDK installation.
-
-#### 1. Windows (from any PowerShell / Command Prompt terminal)
+#### 1. Windows (from the x64 Native Tools Command Prompt for VS)
 ```bash
 # Configure the project (this automatically triggers 'conan install')
 cmake --preset windows-debug
@@ -66,11 +67,11 @@ cmake --build --preset build-linux-debug   # or build-macos-debug
 
 ---
 
-### Alternative A: Standard CMake & Ninja (Developer Terminal required on Windows)
+### Alternative A: Standard CMake & Ninja (x64 Native Tools Command Prompt required on Windows)
 
 If you prefer to configure manually or are not using presets, you can run standard CMake commands.
 
-*Note: On Windows, you **must** execute these commands inside a **Developer Command Prompt for VS 2026** or **Developer PowerShell for VS 2026** so that CMake can find the Windows SDK tools (like `rc.exe` and `mt.exe`) and libraries.*
+*Note: On Windows, you **must** execute these commands inside the **x64 Native Tools Command Prompt for VS 2026** so that CMake can find the Windows SDK tools (like `rc.exe` and `mt.exe`) and libraries.*
 
 ```bash
 # 1. Configure CMake with Ninja
@@ -172,10 +173,10 @@ cmake --build --preset build-windows-tidy
 - **Any finding fails the build** (`-warnings-as-errors=*`). Tidy builds are
   expected to end clean.
 - The check set and its denylist (with rationale) live in `.clang-tidy` at
-  the repo root. If a check proves genuinely wrong for a specific line, you
-  may silence it with `// NOLINT(check-name)` **plus a written
-  justification comment** — never blanket-suppress a whole file or check
-  without updating the `.clang-tidy` rationale first.
+  the repo root. Suppression uses `// NOLINTBEGIN(...)` / `// NOLINTEND(...)`
+  blocks and is reserved for a small set of sanctioned cases (plain-old-data
+  preset structs, and gtest test files). Never blanket-suppress a whole file
+  or check without updating the `.clang-tidy` rationale first.
 - Third-party headers (conan / FTXUI / nlohmann_json / GoogleTest) are never
   diagnosed.
 
@@ -183,33 +184,31 @@ cmake --build --preset build-windows-tidy
 
 ## Customizing for your machine
 
-If the hardcoded MSVC paths in `CMakePresets.json` don't match your system, create a **`CMakeUserPresets.json`** file in the project root. This file is gitignored and lets you override settings without modifying the tracked preset file.
+`CMakePresets.json` is committed and fully portable — it has no machine-specific
+paths, so it works on any machine as-is. On Windows, run the build from a
+**x64 Native Tools Command Prompt for VS**; no
+customization is needed.
+
+If you need machine-specific settings, add your own presets in a gitignored
+**`CMakeUserPresets.json`**. A preset there can `inherits` a shared preset, but
+must use a **new name** — reusing a name from `CMakePresets.json` is an error:
 
 ```json
 {
   "version": 10,
   "configurePresets": [
     {
-      "name": "base-windows",
-      "hidden": true,
-      "environment": {
-        "PATH": "<your-msvc-bin-path>;<your-windows-kit-bin-path>;$penv{PATH}",
-        "INCLUDE": "<your-msvc-include-path>;<your-windows-kit-ucrt-path>;<your-windows-kit-um-path>;<your-windows-kit-shared-path>",
-        "LIB": "<your-msvc-lib-path>;<your-windows-kit-um-lib-path>;<your-windows-kit-ucrt-lib-path>"
+      "name": "windows-debug-local",
+      "inherits": "windows-debug",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "C:/path/to/cl.exe"
       }
     }
   ]
 }
 ```
 
-Replace the `<...>` placeholders with the paths from your Visual Studio and Windows SDK installation. You can find these paths by:
-
-1. Open a **Developer Command Prompt for VS 2026**
-2. Run `echo %PATH%` and look for the MSVC `bin` and Windows Kit `bin` directories
-3. Run `echo %INCLUDE%` for the include paths
-4. Run `echo %LIB%` for the library paths
-
-The `CMakeUserPresets.json` will be merged with `CMakePresets.json` automatically — only the fields you specify will be overridden.
+Then configure with `cmake --preset windows-debug-local`.
 
 ---
 
@@ -239,7 +238,10 @@ If you configure using the recommended **CMake Presets** method, CMake writes ou
 
 ### Q: `cmake --preset windows-debug` fails to find the MSVC compiler
 
-The `CMakePresets.json` contains hardcoded paths to the original author's MSVC installation. See [Customizing for your machine](#customizing-for-your-machine) for instructions on creating a `CMakeUserPresets.json` with your own paths, or use one of the Alternative build approaches that run from a Developer Command Prompt.
+The Windows preset relies on an MSVC environment, so run the command from a
+**x64 Native Tools Command Prompt for VS**. If
+you still need a custom compiler location, see
+[Customizing for your machine](#customizing-for-your-machine).
 
 ### Q: Why does CMake complain about missing `"Findftxui.cmake"`?
 
